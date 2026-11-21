@@ -65,7 +65,6 @@ final class Prefs {
 
     static boolean defBool(String k) {
         switch (k) {
-            case IDLE:
             case NOTIF_LOCK_TEXT:
                 return false;
             default:

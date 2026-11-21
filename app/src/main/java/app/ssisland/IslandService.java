@@ -218,8 +218,12 @@ public final class IslandService extends AccessibilityService
             ch = dp(22);
         }
         int hp = Prefs.num(Prefs.HEIGHT);
-        float h = hp > 0 ? dp(hp) : Math.max(ch + dp(12), dp(32));
-        float top = Math.max(0, cy - h / 2f) + dp(Prefs.num(Prefs.OFF_Y));
+        float h = hp > 0 ? dp(hp) : Math.max(ch + dp(14), dp(34));
+        // как на iPhone: таблетка чуть отступает от края экрана и целиком закрывает камеру
+        float top = Math.max(dp(5), cy - h / 2f);
+        float camTop = cy - ch / 2f - dp(3);
+        if (top > camTop) top = Math.max(0, camTop);
+        top += dp(Prefs.num(Prefs.OFF_Y));
         cx += dp(Prefs.num(Prefs.OFF_X));
         view.setGeometry(sw, cx, top, h, dp(Prefs.num(Prefs.WIDTH)));
     }

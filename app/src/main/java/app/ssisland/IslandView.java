@@ -141,7 +141,7 @@ final class IslandView extends View {
         this.cx = cx;
         this.top = top;
         this.h = h;
-        this.compactW = Math.max(h * 2.2f, Math.min(compactW, screenW - 16 * dp));
+        this.compactW = Math.max(idleW() * 1.45f, Math.min(compactW, screenW - 16 * dp));
         to = target();
         from = copy(to);
         progress = 1f;
@@ -225,7 +225,7 @@ final class IslandView extends View {
         }
         if (items.isEmpty()) {
             s.state = Prefs.on(Prefs.IDLE) ? IDLE : HIDDEN;
-            pill(s, Math.max(h * 3f, h + 60 * dp));
+            pill(s, idleW());
             return s;
         }
         s.state = COMPACT;
@@ -237,6 +237,11 @@ final class IslandView extends View {
             s.bubble = new RectF(s.rect.right + gap, s.rect.top, s.rect.right + gap + h, s.rect.bottom);
         }
         return s;
+    }
+
+    /** Пустая таблетка — пропорции как у Dynamic Island на iPhone (примерно 3.4 : 1). */
+    private float idleW() {
+        return Math.min(h * 3.4f, screenW * 0.4f);
     }
 
     private void pill(Scene s, float w) {
