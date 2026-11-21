@@ -1,0 +1,117 @@
+name: Собрать APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Применить обновление исходников (если есть)
+        run: |
+          if [ ! -f update.b64 ]; then echo "обновления нет"; exit 0; fi
+          base64 -d update.b64 | xz -dc > /tmp/update.patch
+          git apply --whitespace=nowarn /tmp/update.patch
+          if [ -f update-remove.txt ]; then
+            while read -r f; do [ -n "$f" ] && rm -rf -- "$f"; done < update-remove.txt
+            rm -f update-remove.txt
+          fi
+          rm -f update.b64
+          git config user.name "github-actions[bot]"
+          git config user.email ""
+          git add -A
+          git commit -m "Обновление исходников" || true
+          git push
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Сборка APK
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Журнал ошибок (если сборка упала)
+        if: failure()
+        run: |
+          touch build.log
+          grep -E "error:|e: |FAILURE|What went wrong|wrong:|> |Error|error " build.log | head -n 150 > /tmp/errors.txt || true
+          echo "-----" >> /tmp/errors.txt
+          tail -n 120 build.log >> /tmp/errors.txt
+          git config user.name "github-actions[bot]"
+          git config user.email ""
+          git checkout --orphan logs
+          git rm -rf --cached . > /dev/null
+          cp /tmp/errors.txt build-log.txt
+          git add build-log.txt
+          git commit -m "build log $GITHUB_RUN_NUMBER"
+          git push -f origin logs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Опубликовать для скачивания (в открытый SS-Apps)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SSIsland.apk
+          gh release create "ssisland-$GITHUB_RUN_NUMBER" SSIsland.apk --repo andrewu1337-hub/SS-Apps \
+            --title "SSIsland, сборка $GITHUB_RUN_NUMBER" \
+            --notes "Откройте эту страницу на телефоне, скачайте SSIsland.apk и установите. Дальше обновления — прямо в приложении: «Проверить обновления»."
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Включить KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Остров на эмуляторе — снимки экрана
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: false
+          script: cp app-debug.apk app.apk && bash tools/emu-test.sh
+      - name: Снимки — в ветку test-shots
+        if: always()
+        run: |
+          mkdir -p /tmp/shots && cp -r shots/. /tmp/shots/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email ""
+          git checkout --orphan test-shots
+          git rm -rf --cached . > /dev/null 2>&1 || true
+          git clean -fdx > /dev/null 2>&1 || true
+          cp -r /tmp/shots/. .
+          git add -A
+          git commit -m "Проверка $GITHUB_RUN_NUMBER" || true
+          git push -f origin test-shots
