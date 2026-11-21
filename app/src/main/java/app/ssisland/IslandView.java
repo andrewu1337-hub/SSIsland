@@ -141,7 +141,8 @@ final class IslandView extends View {
         this.cx = cx;
         this.top = top;
         this.h = h;
-        this.compactW = Math.max(idleW() * 1.45f, Math.min(compactW, screenW - 16 * dp));
+        // не шире безопасной полосы над камерой — иначе остров залезает на часы и значки в строке состояния
+        this.compactW = Math.max(idleW() * 1.45f, Math.min(compactW, Math.min(screenW - 16 * dp, safeHalf() * 2f)));
         to = target();
         from = copy(to);
         progress = 1f;
@@ -234,9 +235,18 @@ final class IslandView extends View {
         pill(s, compactW);
         if (s.second != null) {
             float gap = 6 * dp;
-            s.bubble = new RectF(s.rect.right + gap, s.rect.top, s.rect.right + gap + h, s.rect.bottom);
+            if (s.rect.right + gap + h <= cx + safeHalf()) {
+                s.bubble = new RectF(s.rect.right + gap, s.rect.top, s.rect.right + gap + h, s.rect.bottom);
+            } else {
+                s.second = null; // места нет — второй кружок налез бы на значки: показываем только главное
+            }
         }
         return s;
+    }
+
+    /** Половина ширины полосы над камерой, где нет часов и значков строки состояния. */
+    private float safeHalf() {
+        return screenW * 0.215f;
     }
 
     /** Пустая таблетка — пропорции как у Dynamic Island на iPhone (примерно 3.4 : 1). */
