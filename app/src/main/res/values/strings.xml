@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SSIsland</string>
+    <string name="service_name">SSIsland — остров</string>
+    <string name="service_desc">Показывает остров вокруг камеры поверх всех приложений: что играет, уведомления, зарядку, звонки и таймеры. SSIsland не читает содержимое экрана и ничего не нажимает за вас — служба нужна только для того, чтобы остров был виден над строкой состояния.</string>
+    <string name="listener_name">SSIsland — музыка и уведомления</string>
+</resources>
