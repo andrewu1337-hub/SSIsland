@@ -1,0 +1,10 @@
+--------- beginning of main
+11-21 23:51:20.803  3357  3357 D SSIsland: allowed=true shade=0 locked=false
+11-21 23:52:21.800  3357  3357 D SSIsland: systemui pane ct=16
+11-21 23:52:21.800  3357  3357 D SSIsland: шторка открыта
+11-21 23:52:21.967  3357  3357 D SSIsland: allowed=false shade=1 locked=false
+11-21 23:52:29.362  3357  3357 D SSIsland: systemui pane ct=8
+11-21 23:52:29.752  3357  3357 D SSIsland: systemui pane ct=8
+11-21 23:52:32.854  3357  3357 D SSIsland: app window com.google.android.apps.nexuslauncher → шторка закрыта
+11-21 23:52:32.865  3357  3357 D SSIsland: allowed=true shade=0 locked=false
+11-21 23:52:33.826  3357  3357 D SSIsland: systemui pane ct=32
