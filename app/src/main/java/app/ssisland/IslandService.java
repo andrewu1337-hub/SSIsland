@@ -165,8 +165,9 @@ public final class IslandService extends AccessibilityService
      */
     private void shadeEvent(AccessibilityEvent e) {
         int ct = e.getContentChangeTypes();
+        if (ct == 0) return; // обычные события SystemUI (громкость и т. п.) шторку не открывают
         int win = e.getWindowId();
-        Log.d(TAG, "systemui win=" + win + " ct=" + ct + " cls=" + e.getClassName() + " text=" + e.getText());
+        Log.d(TAG, "systemui pane ct=" + ct); // текст событий не пишем: там бывают уведомления
         boolean was = !shadePanes.isEmpty();
         if ((ct & AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED) != 0) {
             shadePanes.remove(win);
