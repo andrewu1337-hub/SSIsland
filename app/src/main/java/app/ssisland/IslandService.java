@@ -27,6 +27,7 @@ import android.view.Gravity;
 import android.view.Surface;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.util.Log;
 import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -81,6 +82,7 @@ public final class IslandService extends AccessibilityService
                     break;
                 case Intent.ACTION_SCREEN_OFF:
                     screenOn = false;
+                    shadePanes.clear();
                     updateAllowed();
                     break;
                 case Intent.ACTION_SCREEN_ON:
@@ -138,8 +140,46 @@ public final class IslandService extends AccessibilityService
         CharSequence p = e.getPackageName();
         if (p == null) return;
         String pkg = p.toString();
-        if (pkg.equals(getPackageName()) || pkg.equals("com.android.systemui")) return;
+        if (pkg.equals("com.android.systemui")) {
+            shadeEvent(e);
+            return;
+        }
+        if (!shadePanes.isEmpty()) {
+            Log.d(TAG, "app window " + pkg + " → шторка закрыта");
+            shadePanes.clear();
+            updateAllowed();
+        }
+        if (pkg.equals(getPackageName())) return;
         Hub.foreground = pkg;
+    }
+
+    // ------------------------------------------------------------ шторка уведомлений
+
+    private static final String TAG = "SSIsland";
+    /** Открытые панели SystemUI (шторка, быстрые настройки): пока есть хоть одна — остров прячется. */
+    private final java.util.HashSet<Integer> shadePanes = new java.util.HashSet<>();
+
+    /**
+     * Шторка — «панель» SystemUI: когда её тянут вниз, система присылает событие «панель появилась»,
+     * когда она закрылась — «панель пропала». Остров в это время не нужен: он лез на дату в шапке шторки.
+     */
+    private void shadeEvent(AccessibilityEvent e) {
+        int ct = e.getContentChangeTypes();
+        int win = e.getWindowId();
+        Log.d(TAG, "systemui win=" + win + " ct=" + ct + " cls=" + e.getClassName() + " text=" + e.getText());
+        boolean was = !shadePanes.isEmpty();
+        if ((ct & AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED) != 0) {
+            shadePanes.remove(win);
+        } else if ((ct & (AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED
+                | AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE)) != 0) {
+            shadePanes.add(win);
+        } else {
+            return;
+        }
+        if (was != !shadePanes.isEmpty()) {
+            Log.d(TAG, shadePanes.isEmpty() ? "шторка закрыта" : "шторка открыта");
+            updateAllowed();
+        }
     }
 
     @Override
@@ -235,7 +275,14 @@ public final class IslandService extends AccessibilityService
         boolean landscape = rot == Surface.ROTATION_90 || rot == Surface.ROTATION_270;
         if (landscape && Prefs.on(Prefs.HIDE_LAND)) ok = false;
         KeyguardManager km = getSystemService(KeyguardManager.class);
-        if (km != null && km.isKeyguardLocked() && !Prefs.on(Prefs.LOCKSCREEN)) ok = false;
+        boolean lockedNow = km != null && km.isKeyguardLocked();
+        if (lockedNow && !Prefs.on(Prefs.LOCKSCREEN)) ok = false;
+        // экран блокировки — тоже панель SystemUI; там остров решает своя настройка
+        if (!lockedNow && !shadePanes.isEmpty()) {
+            ok = false;
+            view.collapse();
+        }
+        Log.d(TAG, "allowed=" + ok + " shade=" + shadePanes.size() + " locked=" + lockedNow);
         view.setAllowed(ok);
     }
 

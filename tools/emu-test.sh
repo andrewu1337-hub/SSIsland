@@ -29,6 +29,21 @@ shot 6-charge 2
 sleep 4
 adb shell cmd notification post -S bigtext -t "Анна" test1 "Привет! Настоящее уведомление из теста"
 shot 7-notification 2
+# шторка: остров прячется, пока она открыта, и возвращается после
+adb shell am start -n app.ssisland/.MainActivity --es demo media
+sleep 3
+adb shell input keyevent KEYCODE_HOME
+shot 8-do-shtorki 2
+adb shell cmd statusbar expand-notifications
+shot 9-shtorka 3
+adb shell cmd statusbar expand-settings
+shot 10-bystrye-nastrojki 2
+adb shell cmd statusbar collapse
+shot 11-posle-shtorki 3
+adb shell input keyevent KEYCODE_VOLUME_DOWN
+sleep 5
+shot 12-posle-gromkosti 1
+adb logcat -d -s SSIsland > shots/shade.txt
 adb shell dumpsys accessibility | grep -i ssisland | head -5 > shots/accessibility.txt
 adb logcat -d | grep -iE "ssisland|AndroidRuntime|FATAL" | tail -200 > shots/logcat.txt
 true
